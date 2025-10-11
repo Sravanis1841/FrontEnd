@@ -14,7 +14,7 @@ import { FaStar, FaRegStar } from 'react-icons/fa';
 // Replace with your Stripe publishable key
 const stripePromise = loadStripe('pk_test_51SFI4IJvOk7Y1hyF8YdvpkoPgoMAqwREHMOIf4KNM4bbEgT6mrZS8LSFiS7v9o2sK5kM3lapudUTI4LyPa1t4Otk00j7l4MWgd');
 
-function BookingForm({ workspace, onClose, onSuccess }) {
+function BookingForm({ workspace, onClose, onSuccess, user }) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
@@ -34,11 +34,15 @@ function BookingForm({ workspace, onClose, onSuccess }) {
       
       if (calculatedHours > 0) {
         setHours(calculatedHours);
-        setTotalAmount(calculatedHours * workspace.price);
+        const amount = calculatedHours * workspace.price;
+        setTotalAmount(amount);
       } else {
         setHours(0);
         setTotalAmount(0);
       }
+    } else {
+      setHours(0);
+      setTotalAmount(0);
     }
   }, [startTime, endTime, workspace.price]);
 
@@ -56,12 +60,11 @@ function BookingForm({ workspace, onClose, onSuccess }) {
     try {
       const token = localStorage.getItem('token');
       
-      // Create payment intent - convert to cents for Stripe
+      // Create payment intent
       const { data: paymentData } = await axios.post(
-        'http://localhost:5000/api/create-payment-intent',
+        'https://workspacefinder-2.onrender.com/api/create-payment-intent',
         { 
-          amount: totalAmount * 100, // Convert to cents
-          currency: 'inr'
+          amount: totalAmount
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -73,7 +76,7 @@ function BookingForm({ workspace, onClose, onSuccess }) {
           payment_method: {
             card: elements.getElement(CardElement),
             billing_details: {
-              name: user?.name || 'Customer',
+              name: user?.email || 'Customer',
             },
           },
         }
@@ -87,7 +90,7 @@ function BookingForm({ workspace, onClose, onSuccess }) {
 
       // Create booking
       await axios.post(
-        'http://localhost:5000/api/bookings',
+        'https://workspacefinder-2.onrender.com/api/bookings',
         {
           workspaceId: workspace._id,
           workspaceTitle: workspace.title,
@@ -116,15 +119,6 @@ function BookingForm({ workspace, onClose, onSuccess }) {
       <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
         <h2 style={styles.modalTitle}>Book Workspace</h2>
         
-        {/* Stripe Test Card Information */}
-        <div style={styles.testCardInfo}>
-          <h4>Test Card Details:</h4>
-          <p><strong>Card Number:</strong> 4242 4242 4242 4242</p>
-          <p><strong>Expiry:</strong> Any future date</p>
-          <p><strong>CVC:</strong> Any 3 digits</p>
-          <p><strong>ZIP:</strong> Any 5 digits</p>
-        </div>
-
         <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.formGroup}>
             <label style={styles.label}>Booking Date:</label>
@@ -210,7 +204,7 @@ function ReviewForm({ workspaceId, onClose, onSuccess }) {
     try {
       const token = localStorage.getItem('token');
       await axios.post(
-        'http://localhost:5000/api/ratings',
+        'https://workspacefinder-2.onrender.com/api/ratings',
         { workspaceId, rating, review },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -293,7 +287,7 @@ function Seemore({ user, onLogout }) {
   const fetchWorkspace = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`http://localhost:5000/api/workspaces/${id}`, {
+      const response = await axios.get(`https://workspacefinder-2.onrender.com/api/workspaces/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWorkspace(response.data);
@@ -306,7 +300,7 @@ function Seemore({ user, onLogout }) {
 
   const fetchReviews = () => {
     const token = localStorage.getItem('token');
-    axios.get(`http://localhost:5000/api/ratings/${id}`, {
+    axios.get(`https://workspacefinder-2.onrender.com/api/ratings/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then((response) => {
@@ -337,7 +331,7 @@ function Seemore({ user, onLogout }) {
     autoplaySpeed: 3000,
   };
 
-  // Get all images from workspace - fixed image handling
+  // Get all images from workspace
   const getWorkspaceImages = () => {
     if (!workspace) return [];
     
@@ -491,6 +485,7 @@ function Seemore({ user, onLogout }) {
         <Elements stripe={stripePromise}>
           <BookingForm
             workspace={workspace}
+            user={user}
             onClose={() => setShowBookingModal(false)}
             onSuccess={handleBookingSuccess}
           />
@@ -540,12 +535,12 @@ const styles = {
   },
   image: {
     width: '100%',
-    height: '500px',
-    objectFit: 'cover',
+    height: '400px',
+    objectFit:"cover"
   },
   placeholderImage: {
     width: '100%',
-    height: '500px',
+    height: '400px',
     backgroundColor: '#f5f5f5',
     display: 'flex',
     alignItems: 'center',

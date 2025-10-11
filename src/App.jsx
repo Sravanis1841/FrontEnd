@@ -11,12 +11,18 @@ import RateUsForm from './Component/rateus';
 import Seemore from './Component/seemore';
 import LoginPage from './Component/LoginPage';
 import AdminDashboard from './Component/AdminDashboard';
+import MyBookings from './Component/MyBookings';
 
 // Protected Route Component
 function ProtectedRoute({ children, isAuthenticated }) {
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
-
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+    setIsAuthenticated(false);
+  };
 // Admin Route Component
 function AdminRoute({ children, isAuthenticated, user }) {
   if (!isAuthenticated) {
@@ -28,7 +34,7 @@ function AdminRoute({ children, isAuthenticated, user }) {
   return children;
 }
 
-// Public Route Component (redirects to home if already authenticated)
+// Public Route Component (redirects to appropriate page if already authenticated)
 function PublicRoute({ children, isAuthenticated, user }) {
   if (isAuthenticated && user?.isAdmin) {
     return <Navigate to="/admin/dashboard" replace />;
@@ -37,6 +43,19 @@ function PublicRoute({ children, isAuthenticated, user }) {
     return <Navigate to="/" replace />;
   }
   return children;
+}
+
+// Root Route Component - redirects based on user role
+function RootRoute({ isAuthenticated, user }) {
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (user?.isAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  
+  return <WorkSpaceFinder user={user} onLogout={handleLogout} />;
 }
 
 function App() {
@@ -70,12 +89,7 @@ function App() {
     setIsAuthenticated(true);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setUser(null);
-    setIsAuthenticated(false);
-  };
+
 
   const handleNavigate = (path) => {
     window.location.href = path;
@@ -122,16 +136,15 @@ function App() {
               } 
             />
 
-            {/* Protected User Routes */}
+            {/* Root route - redirects based on user role */}
             <Route 
               path="/" 
               element={
-                <ProtectedRoute isAuthenticated={isAuthenticated}>
-                  <WorkSpaceFinder user={user} onLogout={handleLogout} />
-                </ProtectedRoute>
+                <RootRoute isAuthenticated={isAuthenticated} user={user} />
               } 
             />
             
+            {/* Protected User Routes */}
             <Route 
               path="/contactus" 
               element={
@@ -151,6 +164,15 @@ function App() {
             />
             
             <Route 
+              path="/my-bookings" 
+              element={
+                <ProtectedRoute isAuthenticated={isAuthenticated}>
+                  <MyBookings user={user} onLogout={handleLogout} />
+                </ProtectedRoute>
+              } 
+            />
+            
+            <Route 
               path="/seemore/:id" 
               element={
                 <ProtectedRoute isAuthenticated={isAuthenticated}>
@@ -159,16 +181,25 @@ function App() {
               } 
             />
 
-            {/* Remove the /addWorkSpace route - only admins can add workspaces now */}
+            <Route 
+              path="/home" 
+              element={
+                <ProtectedRoute isAuthenticated={isAuthenticated}>
+                 <WorkSpaceFinder user={user} onLogout={() => {handleLogout}} />
+                </ProtectedRoute>
+              } 
+            />
 
             {/* Catch-all route */}
             <Route 
               path="*" 
               element={
-                isAuthenticated ? (
-                  user?.isAdmin ? <Navigate to="/admin/dashboard" replace /> : <Navigate to="/" replace />
-                ) : (
+                !isAuthenticated ? (
                   <Navigate to="/login" replace />
+                ) : user?.isAdmin ? (
+                  <Navigate to="/admin/dashboard" replace />
+                ) : (
+                  <Navigate to="/" replace />
                 )
               } 
             />

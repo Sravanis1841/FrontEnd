@@ -2,15 +2,25 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { FaHome, FaEnvelope, FaAddressCard, FaAddressBook, FaSignOutAlt, FaUser } from 'react-icons/fa';
-import { FcRating } from "react-icons/fc";
+import { FcCalendar, FcRating } from "react-icons/fc";
 import '../Styles/heading.css'; // Import CSS
+import { useNavigate } from 'react-router-dom';
 
 const Heading = ({ user, onLogout }) => {
+ const navigate = useNavigate();
+  
   const handleLogout = () => {
     // Clear authentication data
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    onLogout();
+    
+    // Call the parent's onLogout function to update state
+    if (onLogout) {
+      onLogout();
+    }
+    
+    // Navigate to login page
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -35,12 +45,30 @@ const Heading = ({ user, onLogout }) => {
             Contact Us
           </Link>
         </li>
-        <li>
+        {/* <li>
           <Link to="/rateus" className="navbar-link">
             <FcRating className="navbar-icon" />
             Rate Us
           </Link>
+        </li> */}
+        {user && !user.isAdmin && (
+          <li>
+          <Link to="/my-bookings" className="navbar-link">
+            <FcCalendar className="navbar-icon" />
+            My Bookings
+          </Link>
         </li>
+)}
+        {/* // Add this to your Heading component's button section */}
+{/* {user && !user.isAdmin && (
+  <button 
+    style={styles.button}
+    onClick={() => onNavigate('/my-bookings')}
+  >
+    <Calendar size={18} />
+    My Bookings
+  </button>
+)} */}
         {/* <li>
           <Link to="/addWorkSpace" className="navbar-link">
             <FaAddressBook className="navbar-icon" />
